@@ -14,13 +14,18 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 /**
  * REST controller for managing product categories.
@@ -197,9 +202,21 @@ public class CategoryController {
         // Search must use the optional name and code filters from the request.
         // Only categories where isActive = true should be included in the result.
         // Use request.page() and request.size() to build the Pageable object.
+        // 1. Create Pageable object (Spring Data pages are 0-indexed)
+        Pageable pageable = PageRequest.of(request.page(), request.size());
 
-        // Remove this line with your service method call
-        throw new UnsupportedOperationException("Category search assignment is not implemented yet.");
+        if (request.code()!=null){
+            Page<Category> categoryPage = categoryService.getAllActiveByCode(request.code(),pageable);
+            PaginatedResponse<Category> paginatedData = PaginatedResponse.of(categoryPage);
+            return ResponseEntity.ok(ApiResponse.success("Categories retrieved successfully", paginatedData));
+        }
+        if (request.name()!=null){
+            Page<Category> categoryPage = categoryService.getAllActiveByName(request.name(),pageable);
+            PaginatedResponse<Category> paginatedData = PaginatedResponse.of(categoryPage);
+            return ResponseEntity.ok(ApiResponse.success("Categories retrieved successfully", paginatedData));
+        }
+
+        return ResponseEntity.badRequest().build();
     }
 
     /**
@@ -324,8 +341,12 @@ public class CategoryController {
         // TODO: Replace the current hard delete behavior with soft delete.
         // Soft delete means the category row must remain in the database.
         // Instead of calling deleteById, load the category, set isActive = false, and save it.
+        Category category = categoryService.getById(id);
+        if (category!=null){
+            categoryService.toggleStatus(id,false);
+            return ResponseEntity.noContent().build();
+        }
 
-        // Remove this line with your service method call
-        throw new UnsupportedOperationException("Category soft delete assignment is not implemented yet.");
+        return ResponseEntity.notFound().build();
     }
 }

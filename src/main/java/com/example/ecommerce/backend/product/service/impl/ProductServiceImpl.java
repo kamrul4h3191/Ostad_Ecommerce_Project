@@ -2,6 +2,7 @@ package com.example.ecommerce.backend.product.service.impl;
 
 import com.example.ecommerce.backend.common.exception.ResourceConflictException;
 import com.example.ecommerce.backend.product.dto.request.ProductCreateRequest;
+import com.example.ecommerce.backend.product.dto.request.ProductSearchRequest;
 import com.example.ecommerce.backend.product.dto.request.ProductUpdateRequest;
 import com.example.ecommerce.backend.product.dto.response.ProductResponse;
 import com.example.ecommerce.backend.product.entity.Category;
@@ -11,6 +12,7 @@ import com.example.ecommerce.backend.product.repository.CategoryRepository;
 import com.example.ecommerce.backend.product.repository.ProductRepository;
 import com.example.ecommerce.backend.product.service.ProductService;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -54,6 +56,7 @@ public class ProductServiceImpl implements ProductService {
                 .map(productMapper::toResponse);
     }
 
+
     @Override
     public ProductResponse update(Long id, ProductUpdateRequest request) {
         Product product = getProductById(id);
@@ -73,6 +76,57 @@ public class ProductServiceImpl implements ProductService {
         }
         productRepository.deleteById(id);
     }
+
+    @Override
+    public Page<ProductResponse> searchProducts(ProductSearchRequest request, Pageable pageable) {
+        // 1. Fetch the entities from the database using the optional filters
+        Page<Product> productPage = productRepository.searchProducts(
+                request.name(),
+                request.sku(),
+                request.categoryId(),
+                request.minPrice(),
+                request.maxPrice(),
+                pageable
+        );
+
+        // 2. Map the entities to DTOs using the converter
+        return productPage.map(this::convertToResponse);
+    }
+
+    @Override
+    @Transactional
+    public void softDelete(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + id));
+        product.setIsActive(false);
+        productRepository.save(product);
+    }
+
+    /**
+     * Converts a Product entity to a ProductResponse record.
+     * If using MapStruct, this body is generated automatically by productMapper.toResponse(product).
+     */
+    private ProductResponse convertToResponse(Product product) {
+        if (product == null) {
+            return null;
+        }
+
+        return new ProductResponse(
+                product.getId(),
+                product.getSku(),
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getIsActive(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                product.getImageUrl(),
+                product.getCreatedAt(),
+                product.getModifiedAt(),
+                product.getCreatedBy(),
+                product.getModifiedBy()
+        );
+    }
+
 
     private Product getProductById(Long id) {
         return productRepository.findById(id)

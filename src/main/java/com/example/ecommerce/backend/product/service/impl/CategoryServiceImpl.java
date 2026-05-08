@@ -49,6 +49,20 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    public Page<Category> getAllActiveByCode(String code, Pageable pageable) {
+        return categoryRepository.findByCodeAndIsActiveTrue(code,pageable);
+    }
+    @Override
+    public Page<Category> getAllActiveByName(String name, Pageable pageable) {
+        return categoryRepository.findByNameAndIsActiveTrue(name,pageable);
+    }
+
+    @Override
+    public Page<Category> getAllByName(String name, Pageable pageable) {
+        return categoryRepository.findByNameAndIsActiveTrue(name,pageable);
+    }
+
+    @Override
     public Category update(Long id, CategoryUpdateRequest request) {
         Category category = getById(id);
         category.setName(request.name());

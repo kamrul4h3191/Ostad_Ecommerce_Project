@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -209,7 +210,15 @@ public class ProductController {
         // Search must use the optional name, sku, categoryId, minPrice, and maxPrice filters.
         // Only products where isActive = true should be included in the result.
         // Use request.page() and request.size() to build the Pageable object.
-        throw new UnsupportedOperationException("Product search assignment is not implemented yet.");
+
+        // 1. Build the Pageable object
+        Pageable pageable = PageRequest.of(request.page(), request.size());
+        Page<ProductResponse> productPage = productService.searchProducts(request, pageable);
+
+        PaginatedResponse<ProductResponse> paginatedData = PaginatedResponse.of(productPage);
+
+        return ResponseEntity.ok(ApiResponse.success("Products retrieved successfully", paginatedData));
+
     }
 
     /**
@@ -302,6 +311,7 @@ public class ProductController {
         // TODO: Replace the current hard delete behavior with soft delete.
         // Soft delete means the product row must remain in the database.
         // Instead of calling deleteById, load the product, set isActive = false, and save it.
-        throw new UnsupportedOperationException("Product soft delete assignment is not implemented yet.");
+        productService.softDelete(id);
+        return ResponseEntity.noContent().build();
     }
 }
