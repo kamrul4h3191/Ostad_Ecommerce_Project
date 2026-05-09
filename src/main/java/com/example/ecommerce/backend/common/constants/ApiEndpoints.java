@@ -21,4 +21,19 @@ public class ApiEndpoints {
     public static class Inventory {
         public static final String BASE_INVENTORY = API_VERSION + "/inventory";
     }
+
+    @NoArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class Cart {
+        public static final String BASE_CART = API_VERSION + "/cart";
+    }
+
+    @NoArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class Order {
+        public static final String BASE_ORDER = API_VERSION + "/orders";
+    }
+
+    @NoArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class Payment {
+        public static final String BASE_PAYMENT = API_VERSION + "/payments";
+    }
 }
