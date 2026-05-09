@@ -18,6 +18,7 @@ bin/
 !**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
+remote_repo_password.text
 .idea
 *.iws
 *.iml
