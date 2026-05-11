@@ -76,8 +76,29 @@ public class OrderServiceImpl implements OrderService {
             reserveInventory(product.getId(), cartItem.getQuantity());
             order.getItems().add(toOrderItem(order, cartItem));
         });
+        double totalAmount = calculateTotalAmount(order);
+        String couponCode = request.couponCode();
+        if (couponCode!=null){
+            switch (couponCode){
+                case "DESH10":{
+                    if (totalAmount>=100.00)
+                        totalAmount  = totalAmount*(1-0.10);
+                }
+                case "MINE11":{
+                    if (totalAmount>=200.00)
+                        totalAmount  = totalAmount*(1-0.20);
+                }
+                case "MIND20":{
+                    if (totalAmount>=1000.00)
+                        totalAmount  = totalAmount*(1-0.20);
+                }
+                default: {
+                    System.out.println("Invalid coupon !");
+                }
+            }
+        }
 
-        order.setTotalAmount(calculateTotalAmount(order));
+        order.setTotalAmount(totalAmount);
         Order savedOrder = orderRepository.saveAndFlush(order);
         cartService.clearCart(userId, cart.getId());
         PaymentResponse paymentResponse = paymentService.initiatePayment(savedOrder.getId());
