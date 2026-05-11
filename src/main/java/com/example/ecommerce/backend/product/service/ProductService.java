@@ -1,6 +1,7 @@
 package com.example.ecommerce.backend.product.service;
 
 import com.example.ecommerce.backend.product.dto.request.ProductCreateRequest;
+import com.example.ecommerce.backend.product.dto.request.ProductSearchRequest;
 import com.example.ecommerce.backend.product.dto.request.ProductUpdateRequest;
 import com.example.ecommerce.backend.product.dto.response.ProductResponse;
 import org.springframework.data.domain.Page;
@@ -59,4 +60,8 @@ public interface ProductService {
      * @throws jakarta.persistence.EntityNotFoundException if product not found
      */
     void delete(Long id);
+
+    Page<ProductResponse> searchProducts(ProductSearchRequest request, Pageable pageable);
+
+    void softDelete(Long id);
 }

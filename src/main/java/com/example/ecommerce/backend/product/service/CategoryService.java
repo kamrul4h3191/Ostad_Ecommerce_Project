@@ -41,6 +41,8 @@ public interface CategoryService {
      * @return a page of categories
      */
     Page<Category> getAll(Pageable pageable);
+    Page<Category> getAllActiveByCode(String code, Pageable pageable);
+    Page<Category> getAllByName(String name,Pageable pageable);
 
     /**
      * Updates an existing category's name.
@@ -69,5 +71,7 @@ public interface CategoryService {
      * @throws jakarta.persistence.EntityNotFoundException if category not found
      */
     void delete(Long id);
+
+    Page<Category> getAllActiveByName(String name, Pageable pageable);
 }
 
