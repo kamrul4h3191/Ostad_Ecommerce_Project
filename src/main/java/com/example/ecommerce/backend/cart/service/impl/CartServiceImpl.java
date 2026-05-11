@@ -10,14 +10,19 @@ import com.example.ecommerce.backend.cart.service.CartService;
 import com.example.ecommerce.backend.common.exception.ResourceConflictException;
 import com.example.ecommerce.backend.inventory.entity.Inventory;
 import com.example.ecommerce.backend.inventory.repository.InventoryRepository;
+import com.example.ecommerce.backend.product.dto.response.ProductResponse;
 import com.example.ecommerce.backend.product.entity.Product;
+import com.example.ecommerce.backend.product.mapper.ProductMapper;
 import com.example.ecommerce.backend.product.repository.ProductRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static java.util.stream.Collectors.toList;
 
 /**
  * Implementation of {@link CartService} for managing user shopping carts.
@@ -36,6 +41,7 @@ public class CartServiceImpl implements CartService {
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
     private final CartMapper cartMapper;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional
@@ -119,4 +125,58 @@ public class CartServiceImpl implements CartService {
                                                 + inventory.getProduct().getId());
         }
     }
+
+    //suggestion
+    public List<ProductResponse> getSuggestions(Long userId) {
+        Cart currentCart = cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new EntityNotFoundException("Cart not found"));
+
+        Set<Long> productIdsInCart = currentCart.getItems().stream()
+                .map(item -> item.getProduct().getId())
+                .collect(Collectors.toSet());
+
+        List<Product> sortedCartProducts = currentCart.getItems().stream()
+                .map(CartItem::getProduct)
+                .sorted(Comparator.comparing(Product::getPrice))
+                .toList();
+
+        List<Product> allCandidates = productRepository.findAllIsActiveTrue().stream()
+                .filter(p -> !productIdsInCart.contains(p.getId()))
+                .toList();
+
+        List<Product> suggestions = new ArrayList<>();
+
+        for (Product cartProduct : sortedCartProducts) {
+            if (suggestions.size() >= 3) break;
+
+            allCandidates.stream()
+                    .filter(p -> p.getCategory().equals(cartProduct.getCategory()))
+                    .filter(p -> Math.abs(p.getPrice() - cartProduct.getPrice()) <= 100)
+                    .filter(p -> suggestions.stream().noneMatch(s -> s.getId().equals(p.getId()))) // Not already suggested
+                    .min(Comparator.comparingInt(p -> calculateLevenshteinDistance(cartProduct.getName(), p.getName())))
+                    .ifPresent(suggestions::add);
+        }
+
+        return suggestions.stream().map(productMapper::toResponse).toList();
+    }
+
+    private int calculateLevenshteinDistance(String s1, String s2) {
+        int[] costs = new int[s2.length() + 1];
+        for (int i = 0; i <= s1.length(); i++) {
+            int lastValue = i;
+            for (int j = 0; j <= s2.length(); j++) {
+                if (i == 0) costs[j] = j;
+                else if (j > 0) {
+                    int newValue = costs[j - 1];
+                    if (s1.charAt(i - 1) != s2.charAt(j - 1))
+                        newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+                    costs[j - 1] = lastValue;
+                    lastValue = newValue;
+                }
+            }
+            if (i > 0) costs[s2.length()] = lastValue;
+        }
+        return costs[s2.length()];
+    }
+
 }
